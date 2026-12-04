@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171816">
+    <title>Accept invitation | OD ADS Campaign Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin/admin.css">
+  </head>
+  <body>
+    <main class="login-shell">
+      <header class="login-header"><a class="brand" href="/">OD ADS <span>CAMPAIGN DESK</span></a></header>
+      <section class="login-card">
+        <p class="eyebrow">TEAM INVITATION</p>
+        <h1>Join the campaign desk</h1>
+        <p class="muted">Create your secure account from this invitation.</p>
+        <p class="notice" id="form-error" role="alert"></p>
+        <form id="signup-form" class="form-stack" hidden>
+          <label>Invited email<input name="email" type="email" autocomplete="email" readonly required></label>
+          <label>Full name<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label>
+          <label>Password<div class="password-row"><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required><button type="button" class="button button-small button-outline" data-toggle="password">Show</button></div><small class="muted" data-strength>Password needs 10+ characters, a letter, and a number.</small></label>
+          <label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required><small class="muted" data-match></small></label>
+          <button class="button button-primary" type="submit">Create account</button>
+        </form>
+        <a class="back-link" href="/admin/login">Back to sign in</a>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const form = document.getElementById("signup-form"), error = document.getElementById("form-error"), token = new URLSearchParams(location.search).get("token") || "";
+        const password = form.elements.namedItem("password"), confirm = form.elements.namedItem("confirm_password");
+        const strength = form.querySelector("[data-strength]"), match = form.querySelector("[data-match]");
+        const check = () => { const valid = password.value.length >= 10 && /[A-Za-z]/.test(password.value) && /\d/.test(password.value); strength.textContent = valid ? "Password meets the basic strength rules." : "Password needs 10+ characters, a letter, and a number."; match.textContent = confirm.value ? (password.value === confirm.value ? "Passwords match." : "Passwords do not match.") : ""; };
+        password.addEventListener("input", check); confirm.addEventListener("input", check);
+        form.querySelector("[data-toggle]").addEventListener("click", (event) => { const visible = password.type === "text"; password.type = visible ? "password" : "text"; confirm.type = password.type; event.currentTarget.textContent = visible ? "Show" : "Hide"; });
+        (async () => {
+          try { const response = await fetch(`/api/admin/invite-preview?token=${encodeURIComponent(token)}`, { cache: "no-store" }); const result = await response.json(); if (!response.ok) throw new Error("This invite link is not valid."); form.elements.namedItem("email").value = result.invite.email; form.hidden = false; }
+          catch (requestError) { error.textContent = requestError.message; }
+        })();
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault(); error.textContent = ""; const button = form.querySelector("button[type=submit]"); button.disabled = true; button.textContent = "Creating account…";
+          try { const body = Object.fromEntries(new FormData(form)); body.token = token; const response = await fetch("/api/admin/signup", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" }, body: JSON.stringify(body) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || "Signup could not be completed."); window.location.assign("/admin/dashboard"); }
+          catch (requestError) { error.textContent = requestError.message; button.disabled = false; button.textContent = "Create account"; }
+        });
+      })();
+    </script>
+  </body>
+</html>

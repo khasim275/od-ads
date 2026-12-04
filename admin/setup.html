@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171816">
+    <title>First-time setup | OD ADS Campaign Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin/admin.css">
+  </head>
+  <body>
+    <main class="login-shell">
+      <header class="login-header"><a class="brand" href="/">OD ADS <span>CAMPAIGN DESK</span></a></header>
+      <section class="login-card">
+        <p class="eyebrow">FIRST-TIME SETUP</p>
+        <h1>Create the first admin</h1>
+        <p class="muted">This one-time setup is available only before the first admin account exists.</p>
+        <p class="notice" id="form-error" role="alert"></p>
+        <form id="setup-form" class="form-stack">
+          <label>Full name<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label>
+          <label>Email address<input name="email" type="email" autocomplete="email" maxlength="150" required></label>
+          <label>Password<div class="password-row"><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required><button type="button" class="button button-small button-outline" data-toggle="password">Show</button></div><small class="muted" data-strength>Password needs 10+ characters, a letter, and a number.</small></label>
+          <label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required><small class="muted" data-match></small></label>
+          <button class="button button-primary" type="submit">Create admin account</button>
+        </form>
+        <a class="back-link" href="/admin/login">Back to sign in</a>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const form = document.getElementById("setup-form");
+        const error = document.getElementById("form-error");
+        const password = form.elements.namedItem("password");
+        const confirm = form.elements.namedItem("confirm_password");
+        const strength = form.querySelector("[data-strength]");
+        const match = form.querySelector("[data-match]");
+        const check = () => {
+          const valid = password.value.length >= 10 && /[A-Za-z]/.test(password.value) && /\d/.test(password.value);
+          strength.textContent = valid ? "Password meets the basic strength rules." : "Password needs 10+ characters, a letter, and a number.";
+          match.textContent = confirm.value ? (password.value === confirm.value ? "Passwords match." : "Passwords do not match.") : "";
+        };
+        password.addEventListener("input", check); confirm.addEventListener("input", check);
+        form.querySelector("[data-toggle]").addEventListener("click", (event) => {
+          const visible = password.type === "text"; password.type = visible ? "password" : "text"; confirm.type = password.type; event.currentTarget.textContent = visible ? "Show" : "Hide";
+        });
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault(); error.textContent = "";
+          const button = form.querySelector("button[type=submit]"); button.disabled = true; button.textContent = "Creating account…";
+          try {
+            const response = await fetch("/api/admin/setup", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+            const result = await response.json(); if (!response.ok) throw new Error(result.error || "Setup could not be completed.");
+            window.location.assign("/admin/dashboard");
+          } catch (requestError) { error.textContent = requestError.message; button.disabled = false; button.textContent = "Create admin account"; }
+        });
+      })();
+    </script>
+  </body>
+</html>

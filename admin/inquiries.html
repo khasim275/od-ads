@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171816">
+    <title>Inquiries | OD ADS Campaign Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <script src="/admin/admin.js" defer></script>
+  </head>
+  <body data-page="inquiries">
+    <header class="topbar">
+      <a class="brand" href="/admin/dashboard">OD ADS <span>CAMPAIGN DESK</span></a>
+      <div class="topbar-user"><span id="user-name">Loading user…</span><span class="role-pill" id="user-role"></span></div>
+      <button class="button button-small button-outline mobile-menu-button" type="button" data-menu-toggle aria-expanded="false">Menu</button>
+    </header>
+    <div class="app-layout">
+      <aside class="sidebar" id="sidebar">
+        <p class="eyebrow">WORKSPACE</p>
+        <nav class="side-nav" aria-label="Admin navigation">
+          <a href="/admin/dashboard">Overview</a><a class="is-current" href="/admin/inquiries">Inquiries</a>
+          <a href="/admin/campaigns">Campaigns</a><a href="/admin/analytics">Analytics</a>
+          <a href="/admin/users" data-admin-only hidden>Team users</a>
+        </nav>
+        <div class="sidebar-contact"><p class="eyebrow">OD ADS / MARKAPUR</p><a class="contact-phone" href="tel:+918247447276">8247447276</a><a href="https://wa.me/918247447276" target="_blank" rel="noopener noreferrer">WhatsApp OD ADS</a></div>
+        <div class="sidebar-account"><span class="muted">Signed in as</span><strong id="sidebar-user">Loading…</strong><span class="muted" id="sidebar-role"></span><button class="button button-small button-outline" type="button" data-logout>Sign out</button></div>
+      </aside>
+      <main class="main-content">
+        <p class="notice" id="page-message" role="status" aria-live="polite"></p>
+        <section class="page-heading"><div><p class="eyebrow">CUSTOMER PIPELINE</p><h1>Inquiries</h1><p class="muted">Search, filter, assign, and follow up with potential customers.</p></div><button class="button button-outline" id="export-inquiries" type="button" data-admin-only hidden>Export CSV</button></section>
+        <form class="filter-panel" id="inquiry-filters">
+          <label>Search<input name="q" type="search" maxlength="150" placeholder="Name, business, email, phone…"></label>
+          <label>Status<select name="status"><option value="">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="quoted">Quoted</option><option value="won">Won</option><option value="closed">Closed</option></select></label>
+          <label>Source<select name="source"><option value="">All sources</option><option value="website_form">Website form</option><option value="showcase_booking">Showcase booking</option><option value="google">Google</option><option value="whatsapp">WhatsApp</option><option value="direct_call">Direct call</option><option value="referral">Referral</option><option value="other">Other</option></select></label>
+          <label>From<input name="from" type="date"></label>
+          <label>To<input name="to" type="date"></label>
+          <button class="button button-primary" type="submit">Apply filters</button>
+        </form>
+        <section class="content-card table-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Customer</th><th>Service</th><th>Status</th><th>Source</th><th>Assigned</th><th>Received</th><th>Quick contact</th></tr></thead>
+              <tbody id="inquiries-table-body"><tr><td colspan="7">Loading inquiries…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="pagination"><button class="button button-small button-outline" id="previous-page" type="button">Previous</button><span id="page-info" class="muted">Page 1</span><button class="button button-small button-outline" id="next-page" type="button">Next</button></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

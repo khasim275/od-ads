@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171816">
+    <title>Inquiry details | OD ADS Campaign Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <script src="/admin/admin.js" defer></script>
+  </head>
+  <body data-page="inquiry-detail">
+    <header class="topbar">
+      <a class="brand" href="/admin/dashboard">OD ADS <span>CAMPAIGN DESK</span></a>
+      <div class="topbar-user"><span id="user-name">Loading user…</span><span class="role-pill" id="user-role"></span></div>
+      <button class="button button-small button-outline mobile-menu-button" type="button" data-menu-toggle aria-expanded="false">Menu</button>
+    </header>
+    <div class="app-layout">
+      <aside class="sidebar" id="sidebar">
+        <p class="eyebrow">WORKSPACE</p>
+        <nav class="side-nav" aria-label="Admin navigation">
+          <a href="/admin/dashboard">Overview</a><a class="is-current" href="/admin/inquiries">Inquiries</a>
+          <a href="/admin/campaigns">Campaigns</a><a href="/admin/analytics">Analytics</a>
+          <a href="/admin/users" data-admin-only hidden>Team users</a>
+        </nav>
+        <div class="sidebar-contact"><p class="eyebrow">OD ADS / MARKAPUR</p><a class="contact-phone" href="tel:+918247447276">8247447276</a><a href="https://wa.me/918247447276" target="_blank" rel="noopener noreferrer">WhatsApp OD ADS</a></div>
+        <div class="sidebar-account"><span class="muted">Signed in as</span><strong id="sidebar-user">Loading…</strong><span class="muted" id="sidebar-role"></span><button class="button button-small button-outline" type="button" data-logout>Sign out</button></div>
+      </aside>
+      <main class="main-content">
+        <p class="notice" id="page-message" role="status" aria-live="polite"></p>
+        <a class="back-link" href="/admin/inquiries">← Back to inquiries</a>
+        <section class="page-heading"><div><p class="eyebrow">INQUIRY DETAILS</p><h1 id="inquiry-title">Loading inquiry…</h1><p class="muted" id="inquiry-subtitle"></p></div><div class="action-row" id="inquiry-contact-actions"></div></section>
+        <div class="content-grid detail-grid">
+          <section class="content-card"><p class="eyebrow">CUSTOMER INFORMATION</p><div id="inquiry-overview" class="detail-list"><p class="empty-state">Loading customer details…</p></div></section>
+          <section class="content-card"><p class="eyebrow">UPDATE PIPELINE</p><h2>Status and assignment</h2>
+            <form id="inquiry-edit-form" class="form-grid">
+              <label>Status<select name="status"><option value="new">New</option><option value="contacted">Contacted</option><option value="quoted">Quoted</option><option value="won">Won</option><option value="closed">Closed</option></select></label>
+              <label>Source<select name="source"><option value="website_form">Website form</option><option value="showcase_booking">Showcase booking</option><option value="google">Google</option><option value="whatsapp">WhatsApp</option><option value="direct_call">Direct call</option><option value="referral">Referral</option><option value="other">Other</option></select></label>
+              <label class="wide">Assigned to<select name="assigned_to"><option value="">Unassigned</option></select></label>
+              <label class="wide">Add a note<textarea name="notes" maxlength="2000" placeholder="Optional update for the follow-up timeline"></textarea></label>
+              <button class="button button-primary" type="submit">Save inquiry</button>
+            </form>
+          </section>
+          <section class="content-card"><p class="eyebrow">FOLLOW-UP HISTORY</p><h2>Timeline</h2>
+            <form id="inquiry-event-form" class="form-grid event-form">
+              <label>Activity<select name="event_type"><option value="call_made">Call made</option><option value="whatsapp_sent">WhatsApp sent</option><option value="meeting_scheduled">Meeting scheduled</option><option value="quotation_sent">Quotation sent</option><option value="customer_interested">Customer interested</option><option value="customer_not_interested">Customer not interested</option><option value="note">Note</option></select></label>
+              <label class="wide">Details<textarea name="event_note" maxlength="2000" placeholder="What happened?"></textarea></label>
+              <button class="button button-outline" type="submit">Add timeline event</button>
+            </form>
+            <ol class="timeline" id="inquiry-timeline"><li class="muted">Loading activity…</li></ol>
+          </section>
+          <section class="content-card" id="conversion-card"><p class="eyebrow">CAMPAIGN MANAGEMENT</p><h2>Convert to campaign</h2>
+            <div id="linked-campaign"></div>
+            <form id="campaign-conversion-form" class="form-grid">
+              <label>Campaign type<input name="campaign_type" maxlength="100" placeholder="Vehicle advertising"></label>
+              <label>Location<input name="location" maxlength="150" placeholder="Markapur or Giddalur"></label>
+              <label>Budget<input name="budget" maxlength="50" placeholder="Optional"></label>
+              <label>Start date<input name="start_date" type="date"></label>
+              <label>End date<input name="end_date" type="date"></label>
+              <label class="wide">Notes<textarea name="notes" maxlength="4000"></textarea></label>
+              <label class="checkbox-label wide"><input name="mark_inquiry_won" type="checkbox"> Mark this inquiry as won</label>
+              <button class="button button-primary" type="submit">Create campaign lead</button>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

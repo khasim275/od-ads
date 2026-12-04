@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171816">
+    <title>Dashboard | OD ADS Campaign Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <script src="/admin/admin.js" defer></script>
+  </head>
+  <body data-page="dashboard">
+    <header class="topbar">
+      <a class="brand" href="/admin/dashboard">OD ADS <span>CAMPAIGN DESK</span></a>
+      <div class="topbar-user"><span id="user-name">Loading user…</span><span class="role-pill" id="user-role"></span></div>
+      <button class="button button-small button-outline mobile-menu-button" type="button" data-menu-toggle aria-expanded="false">Menu</button>
+    </header>
+    <div class="app-layout">
+      <aside class="sidebar" id="sidebar">
+        <p class="eyebrow">WORKSPACE</p>
+        <nav class="side-nav" aria-label="Admin navigation">
+          <a class="is-current" href="/admin/dashboard">Overview</a>
+          <a href="/admin/inquiries">Inquiries</a>
+          <a href="/admin/campaigns">Campaigns</a>
+          <a href="/admin/analytics">Analytics</a>
+          <a href="/admin/users" data-admin-only hidden>Team users</a>
+        </nav>
+        <div class="sidebar-contact">
+          <p class="eyebrow">OD ADS / MARKAPUR</p>
+          <a class="contact-phone" href="tel:+918247447276">8247447276</a>
+          <a href="https://wa.me/918247447276" target="_blank" rel="noopener noreferrer">WhatsApp OD ADS</a>
+        </div>
+        <div class="sidebar-account">
+          <span class="muted">Signed in as</span>
+          <strong id="sidebar-user">Loading…</strong>
+          <span class="muted" id="sidebar-role"></span>
+          <button class="button button-small button-outline" type="button" data-logout>Sign out</button>
+        </div>
+      </aside>
+      <main class="main-content">
+        <p class="notice" id="page-message" role="status" aria-live="polite"></p>
+        <section class="page-heading">
+          <div><p class="eyebrow">OD ADS / BUSINESS OVERVIEW</p><h1>Dashboard</h1><p class="muted">A clear view of new inquiries and the follow-ups due next.</p></div>
+          <a class="button button-primary" href="/admin/inquiries">View inquiries</a>
+        </section>
+        <section class="metric-grid" id="dashboard-metrics" aria-label="Inquiry totals">
+          <div class="empty-state">Loading business totals…</div>
+        </section>
+        <div class="content-grid dashboard-grid">
+          <section class="content-card">
+            <div class="section-title"><div><p class="eyebrow">LATEST ACTIVITY</p><h2>Recent inquiries</h2></div><a href="/admin/inquiries">All inquiries →</a></div>
+            <div id="recent-inquiries" class="stack-list"><div class="empty-state">Loading inquiries…</div></div>
+          </section>
+          <section class="content-card">
+            <div class="section-title"><div><p class="eyebrow">FOLLOW-UP QUEUE</p><h2>Needs attention</h2></div><a href="/admin/inquiries">Manage →</a></div>
+            <div id="dashboard-followups" class="stack-list"><div class="empty-state">Loading follow-ups…</div></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
