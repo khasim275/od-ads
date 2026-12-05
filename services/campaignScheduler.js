@@ -2,6 +2,7 @@ import { pool } from "../config/database.js";
 import { notifyAdmin } from "./alerts.js";
 import { runBackup } from "./backup.js";
 import { sendCustomerExpiryAlert } from "./campaignCompletion.js";
+import { processPostExpiryReminders } from "./proofOfRun.js";
 
 const subscribers = new Set();
 let schedulerTimer = null;
@@ -314,6 +315,7 @@ export async function runCampaignLifecycleSweep() {
     if (pendingCustomerExpiryAlerts.length > 0) {
       await Promise.allSettled(pendingCustomerExpiryAlerts.map((campaign) => sendCustomerExpiryAlert(campaign)));
     }
+    await processPostExpiryReminders();
 
     await recordSchedulerRun(true);
 
