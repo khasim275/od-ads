@@ -1,0 +1,7 @@
+-- Recovery only: run after confirming no customer account or inquiry depends on these columns.
+-- DROP INDEX IF EXISTS inquiries_customer_user_id_idx;
+-- ALTER TABLE inquiries DROP COLUMN IF EXISTS customer_user_id;
+-- DROP INDEX IF EXISTS customer_users_google_subject_idx;
+-- DROP TABLE IF EXISTS customer_users;
+-- DROP INDEX IF EXISTS admin_users_google_subject_idx;
+-- ALTER TABLE admin_users DROP COLUMN IF EXISTS google_subject;

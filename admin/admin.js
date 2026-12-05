@@ -234,6 +234,15 @@ function addFormCell(row, text, tagName = "td") {
 
 async function startLogin() {
   const form = document.getElementById("login-form");
+  const googleLink = document.getElementById("google-login");
+  if (googleLink) {
+    try {
+      const status = await request("/api/admin/google/status");
+      googleLink.hidden = status.google_oauth_enabled !== true;
+    } catch {
+      googleLink.hidden = true;
+    }
+  }
   try {
     await request("/api/admin/me");
     window.location.replace("/admin/dashboard");

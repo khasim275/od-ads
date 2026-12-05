@@ -12,6 +12,7 @@ import { checkDatabaseConnection, closeDatabase, query } from "./config/database
 import { requireAuth, requireRole } from "./middleware/auth.js";
 import adminRoutes from "./routes/admin.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import googleAuthRoutes from "./routes/google-auth.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import calendarRoutes from "./routes/calendar.routes.js";
 import inquiryRoutes from "./routes/inquiry.routes.js";
@@ -148,6 +149,7 @@ export function createApp() {
   app.use("/api", requireJsonApiBody);
   app.use("/api/admin", authRoutes);
   app.use("/api/admin", adminRoutes);
+  app.use("/auth", googleAuthRoutes);
   app.use("/api/admin", adminQuoteRoutes);
   app.use("/api/admin", requireAuth);
 

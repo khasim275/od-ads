@@ -12,6 +12,7 @@ import {
   sendTestAlert,
   updateAdminUser
 } from "../controllers/admin.controller.js";
+import { googleOAuthStatus } from "../controllers/google-auth.controller.js";
 import {
   createCampaignEvent,
   createCampaignLead,
@@ -63,6 +64,8 @@ import {
 } from "../middleware/validation.js";
 
 const router = Router();
+
+router.get("/google/status", googleOAuthStatus);
 
 router.post(
   "/login",
