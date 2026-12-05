@@ -234,8 +234,20 @@ export function createApp() {
       if (error) next(error);
     });
   });
-  app.get("/q/:token", noStore, sendFile(path.join(projectRoot, "public", "quote.html")));
-  app.get("/p/:token", noStore, sendFile(path.join(projectRoot, "public", "proof.html")));
+  app.get("/q/:token", noStore, async (req, res, next) => {
+    try {
+      const result = await query("SELECT id FROM quotes WHERE public_token = $1 AND deleted_at IS NULL", [req.params.token]);
+      if (!result.rowCount) return res.status(404).type("text").send("Not found.");
+      return sendFile(path.join(projectRoot, "public", "quote.html"))(req, res, next);
+    } catch (error) { return next(error); }
+  });
+  app.get("/p/:token", noStore, async (req, res, next) => {
+    try {
+      const result = await query("SELECT id FROM campaign_leads WHERE public_token = $1 AND deleted_at IS NULL", [req.params.token]);
+      if (!result.rowCount) return res.status(404).type("text").send("Not found.");
+      return sendFile(path.join(projectRoot, "public", "proof.html"))(req, res, next);
+    } catch (error) { return next(error); }
+  });
 
   app.get("/admin/login", noStore, sendAdminPage("login.html"));
   app.get("/admin/setup", noStore, async (req, res, next) => {
