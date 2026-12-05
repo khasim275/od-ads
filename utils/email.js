@@ -18,13 +18,16 @@ function formatInquiryTime(date = new Date()) {
 }
 
 function createMailTransporter() {
-  const user = process.env.MAIL_USER;
-  const password = process.env.MAIL_APP_PASSWORD;
+  const user = process.env.SMTP_USER || process.env.GMAIL_USER || process.env.MAIL_USER;
+  const password = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || process.env.MAIL_APP_PASSWORD;
   if (!user || !password) return null;
   return {
     user,
+    from: process.env.MAIL_FROM || user,
     transporter: nodemailer.createTransport({
-      service: "gmail",
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: Number.parseInt(process.env.SMTP_PORT || "587", 10) || 587,
+      secure: String(process.env.SMTP_SECURE || "false").toLowerCase() === "true",
       auth: { user, pass: password },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
@@ -73,14 +76,14 @@ export async function sendInquiryNotification(inquiry) {
   ).join("");
 
   await mail.transporter.sendMail({
-    from: mail.user,
+    from: mail.from,
     to: mailTo,
     replyTo: inquiry.email,
     subject: `New OD ADS inquiry (#${inquiry.id})`,
     text,
     html: `<p>A new OD ADS inquiry has been received.</p>
       <table>${htmlRows}</table>
-      <p>OD ADS phone: <a href="tel:+918247447276">${escapeHtml(businessPhone)}</a><br>
+      <p>OD ADS phone: <a href="tel:+91${escapeHtml(String(businessPhone).replace(/\D/g, "").replace(/^91/, ""))}">${escapeHtml(businessPhone)}</a><br>
       WhatsApp: <a href="https://wa.me/${escapeHtml(whatsappNumber)}">Chat on WhatsApp</a><br>
       <a href="${escapeHtml(adminUrl)}">Open inquiry in admin</a></p>`
   });
@@ -92,7 +95,7 @@ export async function sendInviteNotification(invite, link) {
   const mail = createMailTransporter();
   if (!mail) return { sent: false, skipped: true };
   await mail.transporter.sendMail({
-    from: mail.user,
+    from: mail.from,
     to: invite.email,
     subject: "Your OD ADS Campaign Desk invitation",
     text: `You have been invited to OD ADS Campaign Desk as ${invite.role}. This link expires in 48 hours: ${link}`,
@@ -138,7 +141,7 @@ export async function sendCampaignLifecycleNotification({ campaign, subject, tit
   ).join("");
 
   await mail.transporter.sendMail({
-    from: mail.user,
+    from: mail.from,
     to: mailTo,
     subject,
     text,

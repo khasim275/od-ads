@@ -103,7 +103,7 @@ export async function createInquiry(req, res, next) {
       `Source: ${savedInquiry.source}`,
       `Message: ${savedInquiry.message || "Not provided"}`
     ].join("\n"),
-    { email: true, link: `/admin/inquiries/${savedInquiry.id}` }
+    { email: true, whatsapp: true, link: `/admin/inquiries/${savedInquiry.id}` }
   ).catch((error) => console.error("Inquiry alert dispatch failed.", error?.code || "UNKNOWN"));
 
   return res.status(200).json({ ok: true });

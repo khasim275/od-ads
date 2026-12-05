@@ -4,10 +4,17 @@ import { query } from "../config/database.js";
 const DEFAULT_CAP = 400;
 
 function mailConfig() {
-  const user = process.env.GMAIL_USER || process.env.MAIL_USER;
-  const password = process.env.GMAIL_APP_PASSWORD || process.env.MAIL_APP_PASSWORD;
+  const user = process.env.SMTP_USER || process.env.GMAIL_USER || process.env.MAIL_USER;
+  const password = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || process.env.MAIL_APP_PASSWORD;
   if (!user || !password) return null;
-  return { user, password };
+  return {
+    user,
+    password,
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port: Number.parseInt(process.env.SMTP_PORT || "587", 10) || 587,
+    secure: String(process.env.SMTP_SECURE || "false").toLowerCase() === "true",
+    from: process.env.MAIL_FROM || user
+  };
 }
 
 function mailTransport() {
@@ -16,9 +23,9 @@ function mailTransport() {
   return {
     ...config,
     transporter: nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 587,
-      secure: false,
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
       auth: { user: config.user, pass: config.password },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
@@ -53,7 +60,7 @@ async function sendEmail(subject, text, options = {}) {
     return { sent: false, skipped: true, reason: "daily_cap" };
   }
   try {
-    await mail.transporter.sendMail({ from: mail.user, to, cc, bcc, subject, text });
+    await mail.transporter.sendMail({ from: mail.from, to, cc, bcc, subject, text });
     await query(
       "INSERT INTO email_log (to_address, subject, status) VALUES ($1, $2, 'sent')",
       [[...to, ...cc, ...bcc].join(","), subject]
@@ -66,6 +73,52 @@ async function sendEmail(subject, text, options = {}) {
     );
     console.error("Transactional email failed.", error.code || "EMAIL_FAILED");
     return { sent: false, error: error.code || "EMAIL_FAILED" };
+  }
+}
+
+function whatsappConfig() {
+  const provider = String(process.env.WHATSAPP_PROVIDER || "").trim().toLowerCase();
+  const phoneNumberId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
+  const accessToken = String(process.env.WHATSAPP_ACCESS_TOKEN || "").trim();
+  const recipient = String(process.env.WHATSAPP_ADMIN_PHONE || process.env.WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  if (provider !== "meta" || !phoneNumberId || !accessToken || !recipient) return null;
+  return {
+    version: process.env.WHATSAPP_API_VERSION || "v21.0",
+    phoneNumberId,
+    accessToken,
+    recipient
+  };
+}
+
+export async function sendWhatsApp(text) {
+  const config = whatsappConfig();
+  if (!config) return { sent: false, skipped: true, reason: "whatsapp_not_configured" };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/${encodeURIComponent(config.version)}/${encodeURIComponent(config.phoneNumberId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${config.accessToken}`
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: config.recipient,
+          type: "text",
+          text: { preview_url: true, body: String(text).slice(0, 4096) }
+        }),
+        signal: controller.signal
+      }
+    );
+    if (!response.ok) return { sent: false, error: `WHATSAPP_HTTP_${response.status}` };
+    return { sent: true };
+  } catch (error) {
+    return { sent: false, error: error.name === "AbortError" ? "WHATSAPP_TIMEOUT" : "WHATSAPP_FAILED" };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -96,7 +149,7 @@ async function sendNtfy(title, text) {
 
 export async function notifyAdmin(title, text, options = {}) {
   const priority = options.priority === "normal" ? "normal" : "urgent";
-  const result = { database: false, telegram: false, email: false, ntfy: false };
+  const result = { database: false, telegram: false, email: false, whatsapp: false, ntfy: false };
   try {
     await query(
       `INSERT INTO admin_notifications (type, title, message, link, priority)
@@ -112,6 +165,10 @@ export async function notifyAdmin(title, text, options = {}) {
   if (options.email !== false) {
     try { result.email = (await sendEmail(title, text)).sent === true; }
     catch (error) { console.error("Email alert failed.", error.code || error.message); }
+  }
+  if (options.whatsapp === true) {
+    try { result.whatsapp = (await sendWhatsApp(`${title}\n\n${text}`)).sent === true; }
+    catch (error) { console.error("WhatsApp alert failed.", error.code || "WHATSAPP_FAILED"); }
   }
   try { result.ntfy = (await sendNtfy(title, text)).sent === true; }
   catch (error) { console.error("ntfy alert failed.", error.message); }

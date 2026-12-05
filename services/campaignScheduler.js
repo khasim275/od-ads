@@ -303,7 +303,7 @@ export async function runCampaignLifecycleSweep() {
       void Promise.allSettled(pendingEmails.map((item) => notifyAdmin(
         item.title,
         item.summary,
-        { email: true, link: `/admin/campaigns/${item.campaign.id}` }
+        { email: true, whatsapp: true, link: `/admin/campaigns/${item.campaign.id}` }
       )));
     }
 

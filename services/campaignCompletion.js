@@ -9,6 +9,6 @@ export async function onCampaignCompleted(campaign) {
   const customerLink = whatsappLink(message);
   const inserted = await query("INSERT INTO customer_messages (phone_normalized,kind,ref) VALUES ($1,'review_request',$2) ON CONFLICT (phone_normalized,kind) DO NOTHING RETURNING id", [phone || `campaign-${campaign.id}`, String(campaign.id)]);
   if (!inserted.rowCount) return { alreadyHandled: true, whatsapp: customerLink };
-  await notifyAdmin("Campaign ended: stop services", `${teamMessage} WhatsApp action: ${whatsappLink(teamMessage)}`, { priority: "urgent", email: true, link: `/admin/campaigns/${campaign.id}` });
+  await notifyAdmin("Campaign ended: stop services", `${teamMessage} WhatsApp action: ${whatsappLink(teamMessage)}`, { priority: "urgent", email: true, whatsapp: true, link: `/admin/campaigns/${campaign.id}` });
   return { alreadyHandled: false, whatsapp: customerLink };
 }

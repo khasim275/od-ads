@@ -254,7 +254,7 @@ export async function sendTestAlert(req, res, next) {
     const channels = await notifyAdmin(
       "OD ADS test alert",
       `Test alert requested by admin ${req.user.id}.`,
-      { email: true }
+      { email: true, whatsapp: true }
     );
     return res.status(200).json({ ok: true, channels });
   } catch (error) {
