@@ -1,5 +1,6 @@
 import { pool, query } from "../config/database.js";
 import { serializeCsv } from "../utils/csv.js";
+import { sendCampaignGreeting } from "../services/customerGreeting.js";
 
 const inquirySortColumns = {
   created_at: "i.created_at",
@@ -451,7 +452,7 @@ export async function createCampaignLead(req, res, next) {
     let inquiry = null;
     if (campaign.inquiry_id != null) {
       const inquiryResult = await client.query(
-        `SELECT id, business, status
+        `SELECT id, name, business, email, phone, service, status
          FROM inquiries
          WHERE id = $1
          FOR UPDATE`,
@@ -529,7 +530,16 @@ export async function createCampaignLead(req, res, next) {
 
     await client.query("COMMIT");
     transactionOpen = false;
-    return res.status(201).json({ ok: true, campaign_lead: createdLead });
+    let customerNotification = { sent: false, skipped: true, reason: "customer_phone_missing", whatsapp: null };
+    if (inquiry?.phone) {
+      try {
+        customerNotification = await sendCampaignGreeting(createdLead, inquiry);
+      } catch (notificationError) {
+        console.error("Customer campaign greeting failed.", notificationError.code || "WHATSAPP_FAILED");
+        customerNotification = { sent: false, skipped: true, reason: "notification_failed", whatsapp: null };
+      }
+    }
+    return res.status(201).json({ ok: true, campaign_lead: createdLead, customer_notification: customerNotification });
   } catch (error) {
     if (client && transactionOpen) await rollback(client);
     if (error.code === "23505" && campaign.inquiry_id != null) {
