@@ -31,10 +31,11 @@ export async function createInquiry(req, res, next) {
       const duplicate = await client.query(
         `SELECT id
          FROM inquiries
-         WHERE email = $1
-           AND created_at >= NOW() - INTERVAL '10 minutes'
+         WHERE (submission_id = $1 AND $1 IS NOT NULL)
+            OR (email = $2
+           AND created_at >= NOW() - INTERVAL '10 minutes')
          LIMIT 1`,
-        [inquiry.email]
+        [inquiry.submission_id || null, inquiry.email]
       );
 
       if (duplicate.rowCount > 0) {
@@ -47,9 +48,9 @@ export async function createInquiry(req, res, next) {
       const result = await client.query(
         `INSERT INTO inquiries (
            name, business, email, phone, service, message, status, source,
-           referrer, ip_address, user_agent
+           referrer, ip_address, user_agent, submission_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, 'new', $7, $8, $9, $10)
+         VALUES ($1, $2, $3, $4, $5, $6, 'new', $7, $8, $9, $10, $11)
          RETURNING id, name, business, email, phone, service, message, source, created_at`,
         [
           inquiry.name,
@@ -61,7 +62,8 @@ export async function createInquiry(req, res, next) {
           inquiry.source,
           inquiry.referrer || null,
           req.ip || null,
-          req.get("user-agent") || null
+          req.get("user-agent") || null,
+          inquiry.submission_id || null
         ]
       );
       savedInquiry = result.rows[0];

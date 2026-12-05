@@ -84,6 +84,10 @@ CREATE TABLE IF NOT EXISTS lead_notes (
 );
 
 ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS phone_normalized TEXT;
+ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS submission_id UUID;
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS google_subject TEXT;
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS internal_password_salt TEXT;
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS internal_password_hash TEXT;
 ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS phone_normalized TEXT;
 ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS submission_id UUID;
 ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS spam_check TEXT;
@@ -173,12 +177,14 @@ CREATE TABLE IF NOT EXISTS ad_spend (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS quotes_public_token_idx ON quotes (public_token) WHERE public_token IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS admin_users_google_subject_idx ON admin_users (google_subject) WHERE google_subject IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS campaign_leads_public_token_idx ON campaign_leads (public_token) WHERE public_token IS NOT NULL;
 CREATE INDEX IF NOT EXISTS quotes_status_created_idx ON quotes (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS quote_line_items_quote_idx ON quote_line_items (quote_id);
 CREATE INDEX IF NOT EXISTS bookings_location_dates_idx ON bookings (ad_location_id, start_date, end_date);
 CREATE INDEX IF NOT EXISTS bookings_status_created_idx ON bookings (status, created_at);
 CREATE INDEX IF NOT EXISTS inquiries_phone_normalized_idx ON inquiries (phone_normalized);
+CREATE UNIQUE INDEX IF NOT EXISTS inquiries_submission_id_idx ON inquiries (submission_id) WHERE submission_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS campaign_leads_phone_normalized_idx ON campaign_leads (phone_normalized);
 CREATE INDEX IF NOT EXISTS lead_status_log_inquiry_idx ON lead_status_log (inquiry_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS lead_notes_inquiry_idx ON lead_notes (inquiry_id, created_at DESC);

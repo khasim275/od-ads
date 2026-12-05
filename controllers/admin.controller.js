@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { randomBytes } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { pool, query } from "../config/database.js";
 import { ADMIN_TOKEN_COOKIE } from "../middleware/auth.js";
@@ -7,6 +7,10 @@ import { notifyAdmin } from "../services/alerts.js";
 
 const BCRYPT_COST = 12;
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(32).toString("hex"), BCRYPT_COST);
+
+function googleAllowlist() { return (process.env.ADMIN_GOOGLE_EMAILS || "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean); }
+function passwordHash(password, salt) { return scryptSync(password, salt, 64).toString("hex"); }
+function passwordMatches(password, salt, stored) { if (!salt || !stored) return false; const actual = Buffer.from(passwordHash(password, salt), "hex"); const expected = Buffer.from(stored, "hex"); return actual.length === expected.length && timingSafeEqual(actual, expected); }
 
 function publicUser(user) {
   return {
@@ -70,6 +74,39 @@ export async function loginAdmin(req, res, next) {
     return next(error);
   }
 }
+
+export async function loginWithGoogle(req, res, next) {
+  try {
+    let profile;
+    if (process.env.NODE_ENV !== "production" && process.env.GOOGLE_TEST_MODE === "1") {
+      profile = { email: req.validated.body.test_email, sub: req.validated.body.test_subject, name: req.validated.body.test_name || req.validated.body.test_email, email_verified: true };
+    } else {
+      const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(req.validated.body.id_token)}`, { signal: AbortSignal.timeout(5_000) });
+      if (!response.ok) return res.status(401).json({ ok: false, error: "Google sign-in could not be verified." });
+      profile = await response.json();
+    }
+    const email = String(profile.email || "").trim().toLowerCase();
+    if (!email || !profile.sub || !googleAllowlist().includes(email) || profile.email_verified === false || profile.email_verified === "false") return res.status(403).json({ ok: false, error: "This Google account is not allowed." });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      let result = await client.query("SELECT id,email,name,role,is_active,created_at FROM admin_users WHERE email=$1 FOR UPDATE", [email]);
+      let user = result.rows[0];
+      if (user && !user.is_active) { await client.query("ROLLBACK"); return res.status(403).json({ ok: false, error: "This admin account is inactive." }); }
+      if (!user) {
+        const placeholder = await bcrypt.hash(randomBytes(32).toString("hex"), BCRYPT_COST);
+        result = await client.query("INSERT INTO admin_users (email,password_hash,name,role,google_subject) VALUES ($1,$2,$3,'admin',$4) RETURNING id,email,name,role,is_active,created_at", [email, placeholder, String(profile.name || email).slice(0, 100), profile.sub]);
+        user = result.rows[0];
+      } else await client.query("UPDATE admin_users SET google_subject=$2 WHERE id=$1", [user.id, profile.sub]);
+      await client.query("INSERT INTO audit_log (entity,entity_id,action,actor,after_json) VALUES ('admin_user',$1,'google_login',$2,$3)", [String(user.id), String(user.id), JSON.stringify({ email })]);
+      await client.query("COMMIT"); issueAdminSession(res, user); return res.json({ ok: true, user: publicUser(user) });
+    } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
+  } catch (error) { return next(error); }
+}
+
+export async function setInternalPassword(req, res, next) { try { const salt = randomBytes(16).toString("hex"); await query("UPDATE admin_users SET internal_password_salt=$2,internal_password_hash=$3 WHERE id=$1", [req.user.id, salt, passwordHash(req.validated.body.password, salt)]); await query("INSERT INTO audit_log (entity,entity_id,action,actor,after_json) VALUES ('admin_user',$1,'internal_password_set',$2,$3)", [String(req.user.id), String(req.user.id), JSON.stringify({ configured: true })]); return res.json({ ok: true }); } catch (error) { return next(error); } }
+export async function clearInternalPassword(req, res, next) { try { await query("UPDATE admin_users SET internal_password_salt=NULL,internal_password_hash=NULL WHERE id=$1", [req.user.id]); await query("INSERT INTO audit_log (entity,entity_id,action,actor,after_json) VALUES ('admin_user',$1,'internal_password_cleared',$2,$3)", [String(req.user.id), String(req.user.id), JSON.stringify({ configured: false })]); return res.json({ ok: true }); } catch (error) { return next(error); } }
+export async function verifyInternalPassword(req, res, next) { try { const result = await query("SELECT internal_password_salt,internal_password_hash FROM admin_users WHERE id=$1", [req.user.id]); const valid = passwordMatches(req.validated.body.password, result.rows[0]?.internal_password_salt, result.rows[0]?.internal_password_hash); await query("INSERT INTO audit_log (entity,entity_id,action,actor,after_json) VALUES ('admin_user',$1,'internal_password_verify',$2,$3)", [String(req.user.id), String(req.user.id), JSON.stringify({ valid })]); return res.status(valid ? 200 : 401).json(valid ? { ok: true } : { ok: false, error: "Internal password is incorrect." }); } catch (error) { return next(error); } }
 
 /**
  * Clears the authenticated admin's JWT cookie.

@@ -73,6 +73,7 @@ const nullableId = z.union([
 ]);
 
 export const inquirySchema = z.object({
+  submission_id: z.string().uuid().optional(),
   name: cleanString().pipe(z.string().min(2, "Name must be at least 2 characters.").max(100)),
   business: cleanString().pipe(z.string().min(2, "Business name must be at least 2 characters.").max(120)),
   email: cleanString()
@@ -128,6 +129,17 @@ export const adminLoginSchema = z.object({
     .min(1, "Password is required.")
     .max(72, "Password must be 72 bytes or fewer.")
     .refine((password) => Buffer.byteLength(password, "utf8") <= 72, "Password must be 72 bytes or fewer.")
+});
+
+export const googleLoginSchema = z.object({
+  id_token: z.string().min(20).max(5000),
+  test_email: z.string().email().max(150).optional(),
+  test_subject: z.string().min(3).max(200).optional(),
+  test_name: z.string().min(2).max(100).optional()
+});
+
+export const internalPasswordSchema = z.object({
+  password: z.string().min(10).max(128)
 });
 
 const signupPassword = z.string()

@@ -13,9 +13,10 @@ import { requireAuth, requireRole } from "./middleware/auth.js";
 import adminRoutes from "./routes/admin.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
+import calendarRoutes from "./routes/calendar.routes.js";
 import inquiryRoutes from "./routes/inquiry.routes.js";
 import publicRoutes from "./routes/public.routes.js";
-import { adminQuoteRoutes, publicQuoteRoutes } from "./routes/quote.routes.js";
+import { adminQuoteRoutes, publicQuoteAliasRoutes, publicQuoteRoutes } from "./routes/quote.routes.js";
 import { lastBackup } from "./services/backup.js";
 import { getSchedulerStatus, startCampaignScheduler, stopCampaignScheduler } from "./services/campaignScheduler.js";
 
@@ -42,7 +43,7 @@ function configureTrustProxy(app) {
 
 function requestLogger(req, res, next) {
   const startedAt = process.hrtime.bigint();
-  const requestPath = req.path;
+  const requestPath = /^\/(q|p|calendar)\//.test(req.path) ? "/[redacted]" : req.path;
   res.on("finish", () => {
     const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
     console.info(`${req.method} ${requestPath} ${res.statusCode} ${elapsedMs.toFixed(1)}ms`);
@@ -172,7 +173,9 @@ export function createApp() {
   app.use("/api", inquiryRoutes);
   app.use("/api", publicRoutes);
   app.use("/api", publicQuoteRoutes);
+  app.use("/api/quote-public", publicQuoteAliasRoutes);
   app.use("/api/analytics", analyticsRoutes);
+  app.use(calendarRoutes);
 
   app.get("/api/health", noStore, async (_req, res) => {
     const checkedAt = new Date().toISOString();
@@ -277,6 +280,7 @@ export function createApp() {
     ["/admin/inquiries", "inquiries.html", null],
     ["/admin/campaigns", "campaigns.html", null],
     ["/admin/analytics", "analytics.html", null],
+    ["/admin/settings", "settings.html", null],
     ["/admin/users", "users.html", requireRole("admin")]
   ];
   for (const [route, filename, roleGuard] of adminPages) {

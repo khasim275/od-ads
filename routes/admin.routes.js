@@ -2,6 +2,10 @@ import { Router } from "express";
 import {
   createAdminUser,
   getCurrentAdmin,
+  loginWithGoogle,
+  setInternalPassword,
+  clearInternalPassword,
+  verifyInternalPassword,
   listAdminUsers,
   loginAdmin,
   logoutAdmin,
@@ -40,6 +44,8 @@ import {
 import { adminLoginLimiter } from "../middleware/rateLimit.js";
 import {
   adminLoginSchema,
+  googleLoginSchema,
+  internalPasswordSchema,
   adminInquiryIdSchema,
   adminUserIdSchema,
   campaignEventSchema,
@@ -65,8 +71,12 @@ router.post(
   validate(adminLoginSchema),
   loginAdmin
 );
+router.post("/google", requireAdminMutationHeader, validate(googleLoginSchema), loginWithGoogle);
 router.post("/logout", requireAuth, requireAdminMutationHeader, logoutAdmin);
 router.get("/me", requireAuth, getCurrentAdmin);
+router.post("/internal-password", requireAuth, requireAdminMutationHeader, validate(internalPasswordSchema), setInternalPassword);
+router.delete("/internal-password", requireAuth, requireAdminMutationHeader, clearInternalPassword);
+router.post("/internal-password/verify", requireAuth, requireAdminMutationHeader, validate(internalPasswordSchema), verifyInternalPassword);
 router.post("/test-alert", requireAuth, requireRole("admin"), requireAdminMutationHeader, sendTestAlert);
 
 router.get(
