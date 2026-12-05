@@ -16,7 +16,7 @@ async function migrate() {
     await client.query(schema);
     await client.query("COMMIT");
     const migrationFiles = (await fs.readdir(migrationsDirectory).catch(() => []))
-      .filter((file) => /^\d+_.*\.sql$/.test(file))
+      .filter((file) => /^\d+_(?!.*\.down\.sql$).*\.sql$/.test(file))
       .sort();
     for (const migrationFile of migrationFiles) {
       const migration = await fs.readFile(path.join(migrationsDirectory, migrationFile), "utf8");

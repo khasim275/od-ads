@@ -338,9 +338,27 @@ CREATE TRIGGER campaign_leads_set_updated_at
 BEFORE UPDATE ON campaign_leads
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
-INSERT INTO message_templates (name, body)
-VALUES
-  ('First greeting', 'Hi {name}, thanks for contacting OD ADS about {service}. We would be happy to discuss a campaign for {business}.'),
-  ('Quotation follow-up', 'Hi {name}, I am following up on the OD ADS quotation for {business}. Let me know if you have any questions.'),
-  ('Reminder', 'Hi {name}, just checking in about your {service} campaign for {business}. Please let us know a convenient time to talk.')
-ON CONFLICT (name) DO NOTHING;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'message_templates'
+      AND column_name = 'key'
+  ) THEN
+    INSERT INTO message_templates (name, body, key, title)
+    VALUES
+      ('First greeting', 'Hi {name}, thanks for contacting OD ADS about {service}. We would be happy to discuss a campaign for {business}.', 'first_greeting', 'First greeting'),
+      ('Quotation follow-up', 'Hi {name}, I am following up on the OD ADS quotation for {business}. Let me know if you have any questions.', 'quotation_follow_up', 'Quotation follow-up'),
+      ('Reminder', 'Hi {name}, just checking in about your {service} campaign for {business}. Please let us know a convenient time to talk.', 'reminder', 'Reminder')
+    ON CONFLICT (name) DO NOTHING;
+  ELSE
+    INSERT INTO message_templates (name, body)
+    VALUES
+      ('First greeting', 'Hi {name}, thanks for contacting OD ADS about {service}. We would be happy to discuss a campaign for {business}.'),
+      ('Quotation follow-up', 'Hi {name}, I am following up on the OD ADS quotation for {business}. Let me know if you have any questions.'),
+      ('Reminder', 'Hi {name}, just checking in about your {service} campaign for {business}. Please let us know a convenient time to talk.')
+    ON CONFLICT (name) DO NOTHING;
+  END IF;
+END $$;

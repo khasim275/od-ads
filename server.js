@@ -14,6 +14,7 @@ import adminRoutes from "./routes/admin.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import inquiryRoutes from "./routes/inquiry.routes.js";
+import { adminQuoteRoutes, publicQuoteRoutes } from "./routes/quote.routes.js";
 import { lastBackup } from "./services/backup.js";
 import { getSchedulerStatus, startCampaignScheduler, stopCampaignScheduler } from "./services/campaignScheduler.js";
 
@@ -145,6 +146,7 @@ export function createApp() {
   app.use("/api", requireJsonApiBody);
   app.use("/api/admin", authRoutes);
   app.use("/api/admin", adminRoutes);
+  app.use("/api/admin", adminQuoteRoutes);
   app.use("/api/admin", requireAuth);
 
   app.get("/api/admin/health", noStore, async (_req, res) => {
@@ -167,6 +169,7 @@ export function createApp() {
   });
 
   app.use("/api", inquiryRoutes);
+  app.use("/api", publicQuoteRoutes);
   app.use("/api/analytics", analyticsRoutes);
 
   app.get("/api/health", noStore, async (_req, res) => {
