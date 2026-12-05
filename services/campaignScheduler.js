@@ -71,19 +71,34 @@ function formatCurrencyInr(amount) {
   return `₹${Number(amount).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
+function parseCampaignDate(value, campaignId, fieldName) {
+  if (value == null || value === "") return null;
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    console.error("Campaign date is invalid.", { campaignId, fieldName });
+    return null;
+  }
+  return date;
+}
+
 function formatEndLabel(campaign) {
   if (campaign.end_at) {
+    const endAt = parseCampaignDate(campaign.end_at, campaign.id, "end_at");
+    if (!endAt) return "Date unavailable";
     return new Intl.DateTimeFormat("en-IN", {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: "Asia/Kolkata"
-    }).format(new Date(campaign.end_at));
+    }).format(endAt);
   }
   if (campaign.end_date) {
+    const dateOnly = String(campaign.end_date).slice(0, 10);
+    const endDate = parseCampaignDate(`${dateOnly}T00:00:00Z`, campaign.id, "end_date");
+    if (!endDate) return "Date unavailable";
     return new Intl.DateTimeFormat("en-IN", {
       dateStyle: "medium",
       timeZone: "UTC"
-    }).format(new Date(`${String(campaign.end_date).slice(0, 10)}T00:00:00Z`));
+    }).format(endDate);
   }
   return "No end date";
 }
