@@ -99,9 +99,9 @@ export async function notifyAdmin(title, text, options = {}) {
   const result = { database: false, telegram: false, email: false, ntfy: false };
   try {
     await query(
-      `INSERT INTO admin_notifications (type, title, message, link)
-       VALUES ('system', $1, $2, $3)`,
-      [title, text, options.link || null]
+      `INSERT INTO admin_notifications (type, title, message, link, priority)
+       VALUES ('system', $1, $2, $3, $4)`,
+      [title, text, options.link || null, priority]
     );
     result.database = true;
   } catch (error) {

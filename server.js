@@ -14,6 +14,7 @@ import adminRoutes from "./routes/admin.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import inquiryRoutes from "./routes/inquiry.routes.js";
+import publicRoutes from "./routes/public.routes.js";
 import { adminQuoteRoutes, publicQuoteRoutes } from "./routes/quote.routes.js";
 import { lastBackup } from "./services/backup.js";
 import { getSchedulerStatus, startCampaignScheduler, stopCampaignScheduler } from "./services/campaignScheduler.js";
@@ -106,15 +107,15 @@ function createContentSecurityPolicy() {
   const directives = {
     defaultSrc: ["'self'"],
     baseUri: ["'self'"],
-    connectSrc: ["'self'"],
+    connectSrc: ["'self'", "https://challenges.cloudflare.com"],
     fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
     formAction: ["'self'", "mailto:"],
     frameAncestors: ["'self'"],
-    frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
+    frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com", "https://challenges.cloudflare.com"],
     imgSrc: ["'self'", "data:", "blob:"],
     mediaSrc: ["'self'", "blob:"],
     objectSrc: ["'none'"],
-    scriptSrc: ["'self'", "https://cdn.jsdelivr.net"],
+    scriptSrc: ["'self'", "https://cdn.jsdelivr.net", "https://challenges.cloudflare.com"],
     styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"]
   };
   if (isProduction) directives.upgradeInsecureRequests = [];
@@ -169,6 +170,7 @@ export function createApp() {
   });
 
   app.use("/api", inquiryRoutes);
+  app.use("/api", publicRoutes);
   app.use("/api", publicQuoteRoutes);
   app.use("/api/analytics", analyticsRoutes);
 
@@ -223,6 +225,17 @@ export function createApp() {
     dotfiles: "deny",
     index: false
   }));
+  app.get("/media/:file", noStore, (req, res, next) => {
+    const requestedFile = String(req.params.file || "");
+    const safeFile = path.basename(requestedFile);
+    if (!safeFile || safeFile !== requestedFile) return res.status(404).type("text").send("Not found.");
+    const mediaPath = path.join(projectRoot, "uploads", safeFile);
+    res.sendFile(mediaPath, { dotfiles: "deny" }, (error) => {
+      if (error) next(error);
+    });
+  });
+  app.get("/q/:token", noStore, sendFile(path.join(projectRoot, "public", "quote.html")));
+  app.get("/p/:token", noStore, sendFile(path.join(projectRoot, "public", "proof.html")));
 
   app.get("/admin/login", noStore, sendAdminPage("login.html"));
   app.get("/admin/setup", noStore, async (req, res, next) => {

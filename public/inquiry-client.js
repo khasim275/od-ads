@@ -7,6 +7,7 @@
   const toast = document.getElementById("toast");
   const bookingFlagKey = "odads-showcase-booking";
   const bookingIdKey = "odads-showcase-submission-id";
+  const submissionKey = "odads-inquiry-submission-id";
   let toastTimer;
   let sessionStorageAvailable = true;
   let hasShowcaseBooking = readSessionValue(bookingFlagKey) === "1";
@@ -47,6 +48,36 @@
     toast.classList.add("visible");
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 4200);
+  }
+
+  function submissionId() {
+    let value = readSessionValue(submissionKey);
+    if (!value) {
+      value = typeof crypto?.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      writeSessionValue(submissionKey, value);
+    }
+    return value;
+  }
+
+  function showWhatsAppFallback(fields) {
+    setStatus("We couldn't send your request. Your details are still here.");
+    form.querySelector("[data-fallback-actions]")?.remove();
+    const actions = document.createElement("div");
+    actions.dataset.fallbackActions = "true";
+    actions.className = "form-fallback-actions";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "button button-outline";
+    retry.textContent = "Try again";
+    retry.addEventListener("click", () => form.requestSubmit());
+    const whatsapp = document.createElement("a");
+    whatsapp.className = "button button-primary";
+    whatsapp.target = "_blank";
+    whatsapp.rel = "noopener noreferrer";
+    whatsapp.textContent = "Send on WhatsApp instead";
+    whatsapp.href = `https://wa.me/918247447276?text=${encodeURIComponent(`Hi OD ADS, my name is ${fields.name}. Phone: ${fields.phone || "not provided"}. I am interested in ${fields.service || "outdoor advertising"} in ${fields.message || "my area"}.`)}`;
+    actions.append(retry, whatsapp);
+    statusLine?.parentElement?.append(actions);
   }
 
   function setStatus(message) {
@@ -106,6 +137,7 @@
   async function submitInquiry(fields) {
     const payload = {
       ...fields,
+      submission_id: submissionId(),
       source: hasShowcaseBooking ? "showcase_booking" : "website_form",
       referrer: document.referrer,
       website_url: honeypot.value,
@@ -113,17 +145,22 @@
     };
 
     let response;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
     try {
       response = await fetch("/api/inquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
+        signal: controller.signal,
         body: JSON.stringify(payload)
       });
     } catch (error) {
-      console.warn("OD ADS inquiry API is unavailable; using the email fallback.", error);
-      openMailFallback(fields);
+      console.warn("OD ADS inquiry API is unavailable.", error.name || "REQUEST_FAILED");
+      showWhatsAppFallback(fields);
       return;
+    } finally {
+      window.clearTimeout(timeout);
     }
 
     let result = {};
@@ -149,7 +186,7 @@
     }
 
     if (response.status >= 500) {
-      openMailFallback(fields);
+      showWhatsAppFallback(fields);
       return;
     }
 
@@ -164,6 +201,7 @@
     startedAt.value = String(Date.now());
     startedAt.defaultValue = startedAt.value;
     clearBookingState();
+    removeSessionValue(submissionKey);
     setStatus("Your inquiry has been received. OD ADS will be in touch soon.");
     showToast("Thanks! Your inquiry has been sent to OD ADS.");
     document.dispatchEvent(new Event("odads:form-submit-success"));

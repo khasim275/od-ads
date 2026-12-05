@@ -88,6 +88,10 @@ ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS phone_normalized TEXT;
 ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS submission_id UUID;
 ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS spam_check TEXT;
 ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS speed_alert_sent_at TIMESTAMPTZ;
+ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS public_token TEXT;
+ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS proof_sent_at TIMESTAMPTZ;
+ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS review_flagged_at TIMESTAMPTZ;
+ALTER TABLE campaign_leads ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE quotes ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
@@ -169,6 +173,7 @@ CREATE TABLE IF NOT EXISTS ad_spend (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS quotes_public_token_idx ON quotes (public_token) WHERE public_token IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS campaign_leads_public_token_idx ON campaign_leads (public_token) WHERE public_token IS NOT NULL;
 CREATE INDEX IF NOT EXISTS quotes_status_created_idx ON quotes (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS quote_line_items_quote_idx ON quote_line_items (quote_id);
 CREATE INDEX IF NOT EXISTS bookings_location_dates_idx ON bookings (ad_location_id, start_date, end_date);

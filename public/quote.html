@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171816">
+    <title>OD ADS quote</title>
+    <link rel="stylesheet" href="/public/quote.css">
+    <script src="/public/js/quote.js" defer></script>
+  </head>
+  <body>
+    <main class="quote-shell">
+      <header class="quote-header"><a href="/" class="brand">OD ADS <span>CAMPAIGN DESK</span></a><button id="print-quote" class="button" type="button">Print quote</button></header>
+      <section id="quote-status" class="notice" role="status" aria-live="polite">Loading your quote…</section>
+      <article id="quote-card" class="quote-card" hidden>
+        <div class="quote-intro"><div><p class="eyebrow">CAMPAIGN QUOTE</p><h1 id="quote-number"></h1><p id="prepared-for"></p></div><p id="valid-until" class="validity"></p></div>
+        <p id="date-summary" class="date-summary"></p>
+        <div class="table-wrap"><table><caption class="sr-only">Quote line items</caption><thead><tr><th scope="col">Advertising space</th><th scope="col">Days</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead><tbody id="quote-lines"></tbody></table></div>
+        <dl class="totals"><div><dt>Subtotal</dt><dd id="subtotal"></dd></div><div><dt>Discount</dt><dd id="discount"></dd></div><div><dt>GST</dt><dd id="gst"></dd></div><div class="total"><dt>Total</dt><dd id="total"></dd></div></dl>
+        <p id="quote-terms" class="terms"></p>
+        <form id="quote-response" class="response-form"><label>Your name<input name="name" autocomplete="name" required maxlength="100"></label><label class="wide">Reason or note (optional)<textarea name="reason" maxlength="500"></textarea></label><div class="action-row"><button class="button button-primary" type="submit" data-action="accept">Accept quote</button><button class="button button-secondary" type="submit" data-action="reject">Reject quote</button></div></form>
+      </article>
+    </main>
+  </body>
+</html>
