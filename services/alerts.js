@@ -76,11 +76,13 @@ async function sendEmail(subject, text, options = {}) {
   }
 }
 
-function whatsappConfig() {
+function whatsappConfig(recipientOverride = null) {
   const provider = String(process.env.WHATSAPP_PROVIDER || "").trim().toLowerCase();
   const phoneNumberId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
   const accessToken = String(process.env.WHATSAPP_ACCESS_TOKEN || "").trim();
-  const recipient = String(process.env.WHATSAPP_ADMIN_PHONE || process.env.WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  const rawRecipient = recipientOverride || process.env.WHATSAPP_ADMIN_PHONE || process.env.WHATSAPP_NUMBER || "";
+  const digits = String(rawRecipient).replace(/\D/g, "");
+  const recipient = digits.length === 10 ? `91${digits}` : digits;
   if (provider !== "meta" || !phoneNumberId || !accessToken || !recipient) return null;
   return {
     version: process.env.WHATSAPP_API_VERSION || "v21.0",
@@ -90,8 +92,8 @@ function whatsappConfig() {
   };
 }
 
-export async function sendWhatsApp(text) {
-  const config = whatsappConfig();
+export async function sendWhatsApp(text, recipientOverride = null) {
+  const config = whatsappConfig(recipientOverride);
   if (!config) return { sent: false, skipped: true, reason: "whatsapp_not_configured" };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);

@@ -1,6 +1,7 @@
 import { pool } from "../config/database.js";
 import { notifyAdmin } from "./alerts.js";
 import { runBackup } from "./backup.js";
+import { sendCustomerExpiryAlert } from "./campaignCompletion.js";
 
 const subscribers = new Set();
 let schedulerTimer = null;
@@ -136,6 +137,7 @@ export async function runCampaignLifecycleSweep() {
   await recordSchedulerRun(false, "RUNNING");
 
   const pendingEmails = [];
+  const pendingCustomerExpiryAlerts = [];
   const createdNotifications = [];
   let client;
   let transactionOpen = false;
@@ -188,10 +190,12 @@ export async function runCampaignLifecycleSweep() {
        SET status = 'completed',
            ended_reason = 'time_expired',
            auto_stopped_at = NOW(),
-           expiry_alert_stage = 'expired'
+           expiry_alert_stage = 'expired',
+           expiry_alert_sent_at = NOW()
        WHERE status = 'active'
          AND auto_stop = TRUE
          AND (end_at IS NOT NULL OR end_date IS NOT NULL)
+         AND expiry_alert_sent_at IS NULL
          AND ${effectiveEndSql} <= NOW()
        RETURNING *`
     );
@@ -220,11 +224,12 @@ export async function runCampaignLifecycleSweep() {
         ]
       );
       createdNotifications.push(notifResult.rows[0]);
+      pendingCustomerExpiryAlerts.push(campaign);
       pendingEmails.push({
         campaign,
         subject: `OD ADS: Campaign auto-stopped — ${campaign.business_name} (#${campaign.id})`,
         title: `Campaign #${campaign.id} (${campaign.business_name}) has automatically stopped`,
-        summary: `The campaign reached its scheduled end (${endLabel}) and was marked Completed. Revenue: ${revenueLabel}.`
+        summary: `Customer ${campaign.business_name || "unknown"} (${campaign.phone_normalized || "phone unavailable"}), campaign #${campaign.id}, reached its scheduled end (${endLabel}) and was marked Completed. Block/stop display and services if not renewed. Revenue: ${revenueLabel}.`
       });
     }
 
@@ -305,6 +310,9 @@ export async function runCampaignLifecycleSweep() {
         item.summary,
         { email: true, whatsapp: true, link: `/admin/campaigns/${item.campaign.id}` }
       )));
+    }
+    if (pendingCustomerExpiryAlerts.length > 0) {
+      await Promise.allSettled(pendingCustomerExpiryAlerts.map((campaign) => sendCustomerExpiryAlert(campaign)));
     }
 
     await recordSchedulerRun(true);

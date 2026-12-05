@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS campaign_leads (
   ended_reason VARCHAR(30)
     CHECK (ended_reason IS NULL OR ended_reason IN ('manual', 'time_expired', 'cancelled')),
   auto_stopped_at TIMESTAMPTZ,
+  expiry_alert_sent_at TIMESTAMPTZ,
   expiry_alert_stage VARCHAR(20)
     CHECK (expiry_alert_stage IS NULL OR expiry_alert_stage IN ('3d', '24h', 'expired')),
   renewed_from_id INTEGER REFERENCES campaign_leads(id) ON DELETE SET NULL,

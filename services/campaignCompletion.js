@@ -1,6 +1,31 @@
 import { query } from "../config/database.js";
-import { notifyAdmin } from "./alerts.js";
+import { notifyAdmin, sendWhatsApp } from "./alerts.js";
 import { whatsappLink } from "./quotePublic.js";
+
+function renewalLink(campaign) {
+  const baseUrl = String(process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
+  return baseUrl ? `${baseUrl}/#contact` : whatsappLink(`OD ADS renewal for campaign ${campaign.id}`);
+}
+
+export function buildCustomerExpiryAlert(campaign) {
+  const link = renewalLink(campaign);
+  const fallback = whatsappLink(`OD ADS renewal for campaign ${campaign.id}`);
+  return [
+    "Mee 3-day campaign validity ippudu expire ayindi.",
+    "Campaign continue cheyalante ventane renewal chesukondi; lekapote campaign/service stop & cancel avtundi.",
+    `Campaign reference: #${campaign.id}`,
+    `Renewal link: ${link}`,
+    `WhatsApp fallback: ${fallback}`
+  ].join("\n");
+}
+
+export async function sendCustomerExpiryAlert(campaign) {
+  const message = buildCustomerExpiryAlert(campaign);
+  const phone = campaign.phone_normalized || campaign.phone;
+  if (!phone) return { sent: false, skipped: true, reason: "customer_phone_missing", whatsapp: whatsappLink(message) };
+  const result = await sendWhatsApp(message, phone);
+  return { ...result, whatsapp: whatsappLink(message) };
+}
 
 export async function onCampaignCompleted(campaign) {
   const phone = campaign.phone_normalized;
