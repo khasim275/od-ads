@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,8 @@ import adminRoutes from "./routes/admin.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import inquiryRoutes from "./routes/inquiry.routes.js";
+import { lastBackup } from "./services/backup.js";
+import { getSchedulerStatus, startCampaignScheduler, stopCampaignScheduler } from "./services/campaignScheduler.js";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const adminDirectory = path.join(projectRoot, "admin");
@@ -144,8 +147,66 @@ export function createApp() {
   app.use("/api/admin", adminRoutes);
   app.use("/api/admin", requireAuth);
 
+  app.get("/api/admin/health", noStore, async (_req, res) => {
+    try {
+      const [databaseResult, scheduler, backup] = await Promise.all([
+        query("SELECT 1"),
+        getSchedulerStatus(),
+        lastBackup()
+      ]);
+      return res.status(200).json({
+        ok: true,
+        uptimeSeconds: Math.round(process.uptime()),
+        database: { ok: databaseResult.rowCount === 1 },
+        scheduler,
+        lastBackup: backup
+      });
+    } catch (error) {
+      return res.status(503).json({ ok: false, error: error.code || "ADMIN_HEALTH_UNAVAILABLE" });
+    }
+  });
+
   app.use("/api", inquiryRoutes);
   app.use("/api/analytics", analyticsRoutes);
+
+  app.get("/api/health", noStore, async (_req, res) => {
+    const checkedAt = new Date().toISOString();
+    let database = { ok: false };
+    let scheduler = { ok: false, error: "Scheduler state unavailable." };
+    let backup = null;
+    try {
+      await query("SELECT 1");
+      database = { ok: true };
+    } catch (error) {
+      database = { ok: false, error: error.code || "DATABASE_UNAVAILABLE" };
+    }
+    try {
+      scheduler = { ok: true, ...await getSchedulerStatus() };
+      backup = await lastBackup();
+    } catch (error) {
+      scheduler = { ok: false, error: error.code || "SCHEDULER_UNAVAILABLE" };
+    }
+    const folders = {};
+    for (const name of ["uploads", "backups"]) {
+      const folder = path.join(projectRoot, name);
+      try {
+        const stat = await fs.statfs(folder);
+        folders[name] = { availableBytes: stat.bavail * stat.bsize };
+      } catch {
+        folders[name] = { availableBytes: null };
+      }
+    }
+    const ok = database.ok;
+    return res.status(ok ? 200 : 503).json({
+      ok,
+      checkedAt,
+      uptimeSeconds: Math.round(process.uptime()),
+      database,
+      scheduler,
+      lastBackup: backup,
+      disk: folders
+    });
+  });
 
   app.get("/", sendFile(path.join(projectRoot, "index.html")));
   app.get("/index.html", sendFile(path.join(projectRoot, "index.html")));
@@ -244,6 +305,7 @@ export async function startServer() {
   return new Promise((resolve, reject) => {
     const server = app.listen(port, () => {
       console.info(`OD ADS server listening on port ${port}.`);
+      startCampaignScheduler();
       resolve(server);
     });
     server.once("error", reject);
@@ -255,6 +317,7 @@ function registerShutdownHandlers(server) {
   const shutdown = (signal) => {
     if (shuttingDown) return;
     shuttingDown = true;
+      stopCampaignScheduler();
     console.info(`Received ${signal}; shutting down OD ADS.`);
 
     const timeout = setTimeout(() => {

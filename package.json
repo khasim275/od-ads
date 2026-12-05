@@ -8,7 +8,9 @@
     "dev": "nodemon server.js",
     "migrate": "node scripts/migrate.js",
     "create-admin": "node scripts/create-admin.js",
-    "check": "node --check server.js && node --check scripts/migrate.js && node --check controllers/admin.controller.js && node --check controllers/admin-crm.controller.js && node --check controllers/analytics.controller.js && node --check controllers/auth.controller.js && node --check routes/admin.routes.js && node --check routes/auth.routes.js && node --check middleware/auth.js && node --check middleware/validation.js && node --check utils/password.js && node --check public/inquiry-client.js && node --check public/analytics-client.js && node --check admin/admin.js && node --check app.js"
+    "backup": "node scripts/backup-now.js",
+    "test:business-hours": "node scripts/test-business-hours.js",
+    "check": "node --check server.js && node --check scripts/migrate.js && node --check scripts/backup-now.js && node --check scripts/test-business-hours.js && node --check controllers/admin.controller.js && node --check controllers/admin-crm.controller.js && node --check controllers/analytics.controller.js && node --check controllers/auth.controller.js && node --check services/alerts.js && node --check services/backup.js && node --check services/businessHours.js && node --check services/campaignScheduler.js && node --check utils/excel.js && node --check utils/email.js && node --check routes/admin.routes.js && node --check routes/auth.routes.js && node --check middleware/auth.js && node --check middleware/validation.js && node --check utils/password.js && node --check public/inquiry-client.js && node --check public/analytics-client.js && node --check admin/admin.js && node --check app.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -17,6 +19,7 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
+    "exceljs": "^4.4.0",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",

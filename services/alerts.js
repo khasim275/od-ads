@@ -1,0 +1,122 @@
+import nodemailer from "nodemailer";
+import { query } from "../config/database.js";
+
+const DEFAULT_CAP = 400;
+
+function mailConfig() {
+  const user = process.env.GMAIL_USER || process.env.MAIL_USER;
+  const password = process.env.GMAIL_APP_PASSWORD || process.env.MAIL_APP_PASSWORD;
+  if (!user || !password) return null;
+  return { user, password };
+}
+
+function mailTransport() {
+  const config = mailConfig();
+  if (!config) return null;
+  return {
+    ...config,
+    transporter: nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 587,
+      secure: false,
+      auth: { user: config.user, pass: config.password },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000
+    })
+  };
+}
+
+function recipients(value) {
+  if (!value) return [];
+  return (Array.isArray(value) ? value : String(value).split(","))
+    .map((item) => String(item).trim()).filter(Boolean);
+}
+
+async function sendEmail(subject, text, options = {}) {
+  const mail = mailTransport();
+  if (!mail) return { sent: false, skipped: true, reason: "email_not_configured" };
+  const to = recipients(options.to || process.env.MAIL_TO || "we.odads@gmail.com");
+  const cc = recipients(options.cc);
+  const bcc = recipients(options.bcc);
+  const recipientCount = to.length + cc.length + bcc.length;
+  if (!recipientCount) return { sent: false, skipped: true, reason: "no_recipient" };
+  const cap = Math.min(Number.parseInt(process.env.EMAIL_DAILY_CAP || String(DEFAULT_CAP), 10) || DEFAULT_CAP, DEFAULT_CAP);
+  const countResult = await query(
+    "SELECT COUNT(*)::int AS count FROM email_log WHERE status = 'sent' AND created_at >= NOW() - INTERVAL '24 hours'"
+  );
+  if (countResult.rows[0].count + recipientCount > cap) {
+    await query(
+      "INSERT INTO email_log (to_address, subject, status, error) VALUES ($1, $2, 'skipped_limit', $3)",
+      [to.join(","), subject, `Daily email cap of ${cap} reached.`]
+    );
+    return { sent: false, skipped: true, reason: "daily_cap" };
+  }
+  try {
+    await mail.transporter.sendMail({ from: mail.user, to, cc, bcc, subject, text });
+    await query(
+      "INSERT INTO email_log (to_address, subject, status) VALUES ($1, $2, 'sent')",
+      [[...to, ...cc, ...bcc].join(","), subject]
+    );
+    return { sent: true };
+  } catch (error) {
+    await query(
+      "INSERT INTO email_log (to_address, subject, status, error) VALUES ($1, $2, 'failed', $3)",
+      [[...to, ...cc, ...bcc].join(","), subject, error.code || error.message || "EMAIL_FAILED"]
+    );
+    console.error("Transactional email failed.", error.code || "EMAIL_FAILED");
+    return { sent: false, error: error.code || "EMAIL_FAILED" };
+  }
+}
+
+async function sendTelegram(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return { sent: false, skipped: true };
+  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text })
+  });
+  if (!response.ok) throw new Error(`Telegram HTTP ${response.status}`);
+  return { sent: true };
+}
+
+async function sendNtfy(title, text) {
+  const topic = process.env.NTFY_TOPIC;
+  if (!topic) return { sent: false, skipped: true };
+  const response = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+    method: "POST",
+    headers: { "Title": title, "Content-Type": "text/plain; charset=utf-8" },
+    body: text
+  });
+  if (!response.ok) throw new Error(`ntfy HTTP ${response.status}`);
+  return { sent: true };
+}
+
+export async function notifyAdmin(title, text, options = {}) {
+  const priority = options.priority === "normal" ? "normal" : "urgent";
+  const result = { database: false, telegram: false, email: false, ntfy: false };
+  try {
+    await query(
+      `INSERT INTO admin_notifications (type, title, message, link)
+       VALUES ('system', $1, $2, $3)`,
+      [title, text, options.link || null]
+    );
+    result.database = true;
+  } catch (error) {
+    console.error("Admin notification database insert failed.", error.code || "DB_FAILED");
+  }
+  try { result.telegram = (await sendTelegram(`${title}\n\n${text}`)).sent === true; }
+  catch (error) { console.error("Telegram alert failed.", error.message); }
+  if (options.email !== false) {
+    try { result.email = (await sendEmail(title, text)).sent === true; }
+    catch (error) { console.error("Email alert failed.", error.code || error.message); }
+  }
+  try { result.ntfy = (await sendNtfy(title, text)).sent === true; }
+  catch (error) { console.error("ntfy alert failed.", error.message); }
+  console.info("Admin alert dispatched.", { title, priority, channels: result });
+  return result;
+}
+
+export { sendEmail };

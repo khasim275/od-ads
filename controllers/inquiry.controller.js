@@ -1,7 +1,5 @@
 import { pool, query } from "../config/database.js";
-import {
-  sendInquiryNotification
-} from "../utils/email.js";
+import { notifyAdmin } from "../services/alerts.js";
 
 /**
  * Saves a validated customer inquiry and starts its optional email notification.
@@ -92,9 +90,19 @@ export async function createInquiry(req, res, next) {
     return next(error);
   }
 
-  void sendInquiryNotification(savedInquiry).catch((error) => {
-    console.error("Inquiry email notification failed.", error?.code || "UNKNOWN");
-  });
+  void notifyAdmin(
+    `New OD ADS inquiry (#${savedInquiry.id})`,
+    [
+      `Name: ${savedInquiry.name}`,
+      `Business: ${savedInquiry.business}`,
+      `Email: ${savedInquiry.email}`,
+      `Phone: ${savedInquiry.phone || "Not provided"}`,
+      `Service: ${savedInquiry.service}`,
+      `Source: ${savedInquiry.source}`,
+      `Message: ${savedInquiry.message || "Not provided"}`
+    ].join("\n"),
+    { email: true, link: `/admin/inquiries/${savedInquiry.id}` }
+  ).catch((error) => console.error("Inquiry alert dispatch failed.", error?.code || "UNKNOWN"));
 
   return res.status(200).json({ ok: true });
 }

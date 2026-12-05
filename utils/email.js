@@ -17,15 +17,30 @@ function formatInquiryTime(date = new Date()) {
   }).format(date);
 }
 
+function createMailTransporter() {
+  const user = process.env.MAIL_USER;
+  const password = process.env.MAIL_APP_PASSWORD;
+  if (!user || !password) return null;
+  return {
+    user,
+    transporter: nodemailer.createTransport({
+      service: "gmail",
+      auth: { user, pass: password },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000
+    })
+  };
+}
+
 /**
  * Sends the optional new-inquiry email after the inquiry has been saved.
  * @param {object} inquiry
  * @returns {Promise<{sent: boolean, skipped?: boolean}>}
  */
 export async function sendInquiryNotification(inquiry) {
-  const user = process.env.MAIL_USER;
-  const password = process.env.MAIL_APP_PASSWORD;
-  if (!user || !password) return { sent: false, skipped: true };
+  const mail = createMailTransporter();
+  if (!mail) return { sent: false, skipped: true };
 
   const businessPhone = process.env.BUSINESS_PHONE || "8247447276";
   const whatsappNumber = process.env.WHATSAPP_NUMBER || "918247447276";
@@ -57,16 +72,8 @@ export async function sendInquiryNotification(inquiry) {
     `<tr><th align="left">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`
   ).join("");
 
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: { user, pass: password },
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 15_000
-  });
-
-  await transporter.sendMail({
-    from: user,
+  await mail.transporter.sendMail({
+    from: mail.user,
     to: mailTo,
     replyTo: inquiry.email,
     subject: `New OD ADS inquiry (#${inquiry.id})`,
@@ -82,23 +89,63 @@ export async function sendInquiryNotification(inquiry) {
 }
 
 export async function sendInviteNotification(invite, link) {
-  const user = process.env.MAIL_USER;
-  const password = process.env.MAIL_APP_PASSWORD;
-  if (!user || !password) return { sent: false, skipped: true };
-  const mailTo = invite.email;
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: { user, pass: password },
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 15_000
-  });
-  await transporter.sendMail({
-    from: user,
-    to: mailTo,
+  const mail = createMailTransporter();
+  if (!mail) return { sent: false, skipped: true };
+  await mail.transporter.sendMail({
+    from: mail.user,
+    to: invite.email,
     subject: "Your OD ADS Campaign Desk invitation",
     text: `You have been invited to OD ADS Campaign Desk as ${invite.role}. This link expires in 48 hours: ${link}`,
     html: `<p>You have been invited to OD ADS Campaign Desk as ${escapeHtml(invite.role)}.</p><p><a href="${escapeHtml(link)}">Accept invitation</a></p><p>This link expires in 48 hours.</p>`
   });
+  return { sent: true };
+}
+
+/**
+ * Sends an optional campaign lifecycle alert (expiring soon or auto-stopped).
+ * @param {{campaign: object, subject: string, title: string, summary: string}} payload
+ * @returns {Promise<{sent: boolean, skipped?: boolean}>}
+ */
+export async function sendCampaignLifecycleNotification({ campaign, subject, title, summary }) {
+  const mail = createMailTransporter();
+  if (!mail) return { sent: false, skipped: true };
+
+  const mailTo = process.env.MAIL_TO || "we.odads@gmail.com";
+  const baseUrl = (process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`)
+    .replace(/\/+$/, "");
+  const campaignUrl = `${baseUrl}/admin/campaigns/${encodeURIComponent(campaign.id)}`;
+  const revenue = campaign.final_amount != null ? `₹${Number(campaign.final_amount).toLocaleString("en-IN")}` : "Not set";
+
+  const rows = [
+    ["Campaign", `#${campaign.id} — ${campaign.business_name}`],
+    ["Type", campaign.campaign_type || "Not set"],
+    ["Location", campaign.location || "Not set"],
+    ["Status", campaign.status],
+    ["End date", campaign.end_date ? String(campaign.end_date).slice(0, 10) : "Not set"],
+    ["Revenue", revenue],
+    ["Timestamp (IST)", formatInquiryTime(new Date())]
+  ];
+  const text = [
+    title,
+    summary,
+    "",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    "",
+    `Open campaign: ${campaignUrl}`
+  ].join("\n");
+  const htmlRows = rows.map(([label, value]) =>
+    `<tr><th align="left">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`
+  ).join("");
+
+  await mail.transporter.sendMail({
+    from: mail.user,
+    to: mailTo,
+    subject,
+    text,
+    html: `<p><strong>${escapeHtml(title)}</strong></p><p>${escapeHtml(summary)}</p>
+      <table>${htmlRows}</table>
+      <p><a href="${escapeHtml(campaignUrl)}">Open campaign in OD ADS Desk</a></p>`
+  });
+
   return { sent: true };
 }

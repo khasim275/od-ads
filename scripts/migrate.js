@@ -6,6 +6,7 @@ import { pool } from "../config/database.js";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const schemaPath = path.join(projectRoot, "database", "schema.sql");
+const migrationsDirectory = path.join(projectRoot, "database", "migrations");
 
 async function migrate() {
   const client = await pool.connect();
@@ -14,6 +15,14 @@ async function migrate() {
     await client.query("BEGIN");
     await client.query(schema);
     await client.query("COMMIT");
+    const migrationFiles = (await fs.readdir(migrationsDirectory).catch(() => []))
+      .filter((file) => /^\d+_.*\.sql$/.test(file))
+      .sort();
+    for (const migrationFile of migrationFiles) {
+      const migration = await fs.readFile(path.join(migrationsDirectory, migrationFile), "utf8");
+      await client.query(migration);
+      console.info(`Applied ${migrationFile}.`);
+    }
     console.info("PostgreSQL schema migration completed.");
   } catch (error) {
     await client.query("ROLLBACK");

@@ -5,6 +5,7 @@ import {
   listAdminUsers,
   loginAdmin,
   logoutAdmin,
+  sendTestAlert,
   updateAdminUser
 } from "../controllers/admin.controller.js";
 import {
@@ -66,6 +67,7 @@ router.post(
 );
 router.post("/logout", requireAuth, requireAdminMutationHeader, logoutAdmin);
 router.get("/me", requireAuth, getCurrentAdmin);
+router.post("/test-alert", requireAuth, requireRole("admin"), requireAdminMutationHeader, sendTestAlert);
 
 router.get(
   "/inquiries",

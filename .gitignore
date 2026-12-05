@@ -1,3 +1,9 @@
 node_modules/
 .env
 npm-debug.log*
+backups/
+backup_*/
+logs/
+tmp/
+data/
+uploads/

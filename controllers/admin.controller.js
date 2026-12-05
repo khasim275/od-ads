@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { pool, query } from "../config/database.js";
 import { ADMIN_TOKEN_COOKIE } from "../middleware/auth.js";
+import { notifyAdmin } from "../services/alerts.js";
 
 const BCRYPT_COST = 12;
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(32).toString("hex"), BCRYPT_COST);
@@ -208,5 +209,18 @@ export async function updateAdminUser(req, res, next) {
     return next(error);
   } finally {
     if (client) client.release();
+  }
+}
+
+export async function sendTestAlert(req, res, next) {
+  try {
+    const channels = await notifyAdmin(
+      "OD ADS test alert",
+      `Test alert requested by admin ${req.user.id}.`,
+      { email: true }
+    );
+    return res.status(200).json({ ok: true, channels });
+  } catch (error) {
+    return next(error);
   }
 }

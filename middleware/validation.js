@@ -47,6 +47,9 @@ const campaignEventTypes = [
   "customer_interested",
   "campaign_started",
   "campaign_completed",
+  "campaign_auto_stopped",
+  "campaign_renewed",
+  "payment_recorded",
   "customer_not_interested",
   "note"
 ];
@@ -56,6 +59,10 @@ const dateOnly = z.string()
     const date = new Date(`${value}T00:00:00.000Z`);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }, "Enter a valid date.");
+const dateTimeIso = z.string()
+  .min(10)
+  .max(40)
+  .refine((value) => Number.isFinite(Date.parse(value)), "Enter a valid date and time.");
 const nullableCleanString = (maxLength) => z.union([
   optionalCleanString(maxLength),
   z.null()
@@ -232,8 +239,12 @@ export const createCampaignLeadSchema = z.object({
   location: nullableCleanString(150),
   budget: nullableCleanString(50),
   final_amount: z.number().nonnegative().nullable().optional(),
+  cost_amount: z.number().nonnegative().nullable().optional(),
+  paid_amount: z.number().nonnegative().optional().default(0),
   start_date: dateOnly.nullable().optional(),
   end_date: dateOnly.nullable().optional(),
+  end_at: dateTimeIso.nullable().optional(),
+  auto_stop: z.boolean().optional().default(true),
   status: z.enum(campaignStatuses).default("new"),
   notes: nullableCleanString(4000),
   assigned_to: nullableId.optional(),
@@ -252,9 +263,11 @@ export const createCampaignLeadSchema = z.object({
 export const campaignListQuerySchema = z.object({
   status: z.enum(campaignStatuses).optional(),
   q: optionalCleanString(150).refine((value) => value === undefined || value.length > 0, "Search cannot be empty."),
+  from: dateOnly.optional(),
+  to: dateOnly.optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
-  sort: z.enum(["created_at", "updated_at", "start_date", "end_date", "business_name"]).default("created_at"),
+  sort: z.enum(["created_at", "updated_at", "start_date", "end_date", "business_name", "final_amount"]).default("created_at"),
   direction: z.enum(["asc", "desc"]).default("desc")
 });
 
@@ -264,8 +277,13 @@ export const updateCampaignLeadSchema = z.object({
   location: nullableCleanString(150),
   budget: nullableCleanString(50),
   final_amount: z.number().nonnegative().nullable().optional(),
+  cost_amount: z.number().nonnegative().nullable().optional(),
+  paid_amount: z.number().nonnegative().optional(),
   start_date: dateOnly.nullable().optional(),
   end_date: dateOnly.nullable().optional(),
+  end_at: dateTimeIso.nullable().optional(),
+  auto_stop: z.boolean().optional(),
+  ended_reason: z.enum(["manual", "time_expired", "cancelled"]).nullable().optional(),
   status: z.enum(campaignStatuses).optional(),
   notes: nullableCleanString(4000),
   assigned_to: nullableId.optional()
@@ -277,8 +295,31 @@ export const updateCampaignLeadSchema = z.object({
   { message: "The end date must be on or after the start date.", path: ["end_date"] }
 );
 
+export const renewCampaignSchema = z.object({
+  start_date: dateOnly,
+  end_date: dateOnly,
+  end_at: dateTimeIso.nullable().optional(),
+  final_amount: z.number().nonnegative().nullable().optional(),
+  cost_amount: z.number().nonnegative().nullable().optional(),
+  auto_stop: z.boolean().optional().default(true),
+  status: z.enum(["planned", "active"]).default("planned"),
+  notes: nullableCleanString(4000)
+}).refine(
+  (campaign) => campaign.end_date >= campaign.start_date,
+  { message: "The end date must be on or after the start date.", path: ["end_date"] }
+);
+
 export const campaignLeadIdSchema = z.object({
   id: z.coerce.number().int().positive("Campaign ID must be a positive integer.")
+});
+
+export const campaignPhotoParamsSchema = z.object({
+  id: z.coerce.number().int().positive("Campaign ID must be a positive integer."),
+  photoId: z.coerce.number().int().positive("Photo ID must be a positive integer.")
+});
+
+export const notificationIdSchema = z.object({
+  id: z.coerce.number().int().positive("Notification ID must be a positive integer.")
 });
 
 export const campaignEventSchema = z.object({
