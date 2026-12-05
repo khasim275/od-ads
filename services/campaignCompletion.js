@@ -1,6 +1,7 @@
 import { query } from "../config/database.js";
 import { notifyAdmin, sendWhatsApp } from "./alerts.js";
 import { whatsappLink } from "./quotePublic.js";
+import { customerExpiryCopy } from "./proofOfRun.js";
 
 function renewalLink(campaign) {
   const baseUrl = String(process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
@@ -11,8 +12,7 @@ export function buildCustomerExpiryAlert(campaign) {
   const link = renewalLink(campaign);
   const fallback = whatsappLink(`OD ADS renewal for campaign ${campaign.id}`);
   return [
-    "Mee 3-day campaign validity ippudu expire ayindi.",
-    "Campaign continue cheyalante ventane renewal chesukondi; lekapote campaign/service stop & cancel avtundi.",
+    customerExpiryCopy(campaign),
     `Campaign reference: #${campaign.id}`,
     `Renewal link: ${link}`,
     `WhatsApp fallback: ${fallback}`

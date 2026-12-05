@@ -33,6 +33,29 @@ function publicRenewalLink(campaign) {
   return base ? `${base}/#contact` : whatsappLink(`OD ADS renewal for campaign ${campaign.id}`);
 }
 
+export function customerTypeLabel(campaign) {
+  const type = String(campaign.campaign_type || campaign.service || "").toLowerCase();
+  if (/(mobile|vehicle|auto|cycle)/.test(type)) return "mobile vehicle advertising campaign";
+  if (/(roadside|outdoor|hoarding|billboard)/.test(type)) return "roadside/outdoor advertising campaign";
+  if (/(consult|not sure|planning)/.test(type)) return "campaign consultation";
+  return "advertising campaign";
+}
+
+export function customerExpiryCopy(campaign, offsetDays = null) {
+  const type = customerTypeLabel(campaign);
+  const prefix = offsetDays == null ? "Mee" : `OD ADS reminder +${offsetDays}d: mee`;
+  if (type === "mobile vehicle advertising campaign") {
+    return `${prefix} mobile vehicle advertising campaign validity expire ayindi. Vehicle campaign continue cheyalante ventane renewal chesukondi; lekapote display service stop & cancel avtundi.`;
+  }
+  if (type === "roadside/outdoor advertising campaign") {
+    return `${prefix} roadside/outdoor advertising campaign validity expire ayindi. Hoarding/display continue cheyalante ventane renewal chesukondi; lekapote advertising service stop & cancel avtundi.`;
+  }
+  if (type === "campaign consultation") {
+    return `${prefix} campaign consultation follow-up pending ga undi. Campaign continue cheyalante mee requirements confirm chesi renewal/next step ventane complete chesukondi.`;
+  }
+  return `${prefix} validity expire ayindi. Campaign continue cheyalante ventane renewal chesukondi; lekapote campaign/service stop & cancel avtundi.`;
+}
+
 export async function loadProofOfRunSummary(campaignId, db = pool) {
   const result = await db.query(
     `SELECT c.id, c.business_name, c.campaign_type, c.location, c.start_date, c.end_date, c.end_at,
@@ -69,6 +92,7 @@ export function buildProofOfRunSummary(campaign) {
   const quoteText = campaign.quote_no ? `Quote ${clean(campaign.quote_no)}` : "Quote reference not recorded";
   return [
     `OD ADS proof-of-run summary for campaign #${campaign.id}`,
+    `Customer type: ${customerTypeLabel(campaign)}`,
     `Campaign: ${clean(campaign.business_name)}${campaign.campaign_type ? ` — ${clean(campaign.campaign_type)}` : ""}`,
     `Location/route: ${locationText}`,
     `Active window: ${dateLabel(campaign.start_date)} to ${dateLabel(campaign.end_at || campaign.end_date)}`,
@@ -80,8 +104,8 @@ export function buildPostExpiryReminder(campaign, offsetDays) {
   const renewal = publicRenewalLink(campaign);
   const fallback = whatsappLink(`OD ADS renewal for campaign ${campaign.id}`);
   return [
-    `OD ADS reminder +${offsetDays}d after campaign expiry.`,
-    "Mee campaign validity expire ayyi days ayindi. Campaign renew cheyakapothe service/display stop ga continue avtundi.",
+    customerExpiryCopy(campaign, offsetDays),
+    "Renew cheyakapothe service/display stop ga continue avtundi.",
     buildProofOfRunSummary(campaign),
     `Renewal link: ${renewal}`,
     `WhatsApp fallback: ${fallback}`
